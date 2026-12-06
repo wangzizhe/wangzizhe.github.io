@@ -144,7 +144,7 @@ function sharedValues(lang, prefix) {
 
 function renderHomePage(template, posts, lang, prefix) {
   const english = lang === "en";
-  const title = english ? "Wang Zizhe | Personal Blog" : "Wang Zizhe | 个人博客";
+  const title = "Wang Zizhe";
   const description = english
     ? "Wang Zizhe’s personal blog on startup insights and reflections on life."
     : "Wang Zizhe 的个人博客，记录创业思考与生活观察。";

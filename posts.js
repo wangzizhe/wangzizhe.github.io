@@ -1,5 +1,18 @@
 window.BLOG_POSTS = [
   {
+    date: "2026-12-06",
+    zh: {
+      title: "创业就是一个不断降低 Ego 的过程",
+      summary: "保持独立思考，常怀谦逊之心，少一些对自我的执着，多一些为他人创造价值的思考。",
+      href: "posts/2026-12-06-less-ego-more-value.html"
+    },
+    en: {
+      title: "The Entrepreneurial Journey: Less Ego, More Value",
+      summary: "Think independently, stay humble, and focus less on proving ourselves and more on creating value for others.",
+      href: "posts/2026-12-06-less-ego-more-value-en.html"
+    }
+  },
+  {
     date: "2026-11-22",
     zh: {
       title: "四周，四个投资人",
