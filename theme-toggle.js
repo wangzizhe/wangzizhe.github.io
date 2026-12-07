@@ -12,17 +12,13 @@
   const labels = isEnglish
     ? { light: "Light mode", dark: "Dark mode" }
     : { light: "亮色模式", dark: "暗色模式" };
-  const buttons = Array.from(document.querySelectorAll(".theme-switch"), (switcher) => {
-    const button = document.createElement("button");
-    button.className = "theme-btn";
-    button.type = "button";
+  const buttons = document.querySelectorAll(".theme-switch > .theme-btn");
+  buttons.forEach((button) => {
     button.addEventListener("click", () => {
       const theme = button.dataset.theme;
       writeSavedTheme(theme);
       applyTheme(theme, true);
     });
-    switcher.append(button);
-    return button;
   });
 
   function writeSavedTheme(theme) {
@@ -57,6 +53,7 @@
       button.dataset.theme = nextTheme;
       button.setAttribute("aria-label", labels[nextTheme]);
       button.innerHTML = icons[nextTheme];
+      button.parentElement.classList.add("is-ready");
       if (previousIcon && !window.matchMedia("(prefers-reduced-motion: reduce)").matches && previousIcon.animate) {
         const incomingIcon = button.querySelector("svg");
         previousIcon.classList.add("theme-icon-outgoing");

@@ -151,6 +151,10 @@ main,
   background: var(--surface-background);
 }
 
+.theme-switch:not(.is-ready) {
+  visibility: hidden;
+}
+
 .lang-btn,
 .theme-btn {
   appearance: none;
@@ -205,6 +209,10 @@ main,
 
 .lang-label {
   display: inline-block;
+}
+
+.lang-label[lang="zh-CN"] {
+  font-size: 0.9rem;
 }
 
 @media (prefers-reduced-motion: no-preference) {
