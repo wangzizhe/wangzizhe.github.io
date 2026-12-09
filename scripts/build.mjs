@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
-import vm from "node:vm";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { posts } from "../posts.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const checkOnly = process.argv.includes("--check");
@@ -11,8 +11,11 @@ const generatedStart = "<!-- GENERATED:SEO:START -->";
 const generatedEnd = "<!-- GENERATED:SEO:END -->";
 const styleVersion = assetVersion("styles.css");
 const homeScriptVersion = assetVersion("blog-index.js");
-const shareScriptVersion = assetVersion("post-share.js");
 const themeScriptVersion = assetVersion("theme-toggle.js");
+const footerTemplate = read("templates/footer.html").trimEnd();
+const themeInit = read("templates/theme-init.html").trimEnd();
+const navControlsTemplate = read("templates/nav-controls.html").trimEnd();
+const postShareTemplate = read("templates/post-share.html").trimEnd();
 
 function read(relativePath) {
   return fs.readFileSync(path.join(root, relativePath), "utf8");
@@ -34,18 +37,12 @@ function escapeXml(value) {
   return escapeHtml(value).replaceAll("'", "&apos;");
 }
 
-function loadPosts() {
-  const context = { window: {} };
-  vm.runInNewContext(read("posts.js"), context, { filename: "posts.js" });
-  return context.window.BLOG_POSTS;
-}
-
 function validatePosts(posts) {
   const errors = [];
   const hrefs = new Set();
 
   if (!Array.isArray(posts) || posts.length === 0) {
-    return ["posts.js must define a non-empty window.BLOG_POSTS array"];
+    return ["posts.js must export a non-empty posts array"];
   }
 
   posts.forEach((post, index) => {
@@ -120,25 +117,29 @@ function renderTemplate(template, values) {
   });
 }
 
-function sharedValues(lang, prefix) {
+function sharedValues(lang, prefix, zhHref, enHref) {
   const english = lang === "en";
   const values = {
     LANG: english ? "en" : "zh-CN",
     PREFIX: prefix,
     STYLE_VERSION: styleVersion,
     THEME_SCRIPT_VERSION: themeScriptVersion,
-    ZH_ACTIVE: english ? "" : " is-active",
-    EN_ACTIVE: english ? " is-active" : "",
-    ZH_CURRENT: english ? "" : ' aria-current="page"',
-    EN_CURRENT: english ? ' aria-current="page"' : "",
     FOOTER_NOTICE: english
       ? "Without permission, no content on this site may be used for<br />AI model training, fine-tuning, evaluation, or dataset construction."
       : "未经授权，禁止将本站任何内容<br />用于人工智能模型训练、微调、评测或数据集构建。"
   };
   return {
     ...values,
-    FOOTER: renderTemplate(read("templates/footer.html").trimEnd(), values),
-    THEME_INIT: read("templates/theme-init.html").trimEnd()
+    NAV_CONTROLS: renderTemplate(navControlsTemplate, {
+      ZH_HREF: zhHref,
+      EN_HREF: enHref,
+      ZH_ACTIVE: english ? "" : " is-active",
+      EN_ACTIVE: english ? " is-active" : "",
+      ZH_CURRENT: english ? "" : ' aria-current="page"',
+      EN_CURRENT: english ? ' aria-current="page"' : ""
+    }),
+    FOOTER: renderTemplate(footerTemplate, values),
+    THEME_INIT: themeInit
   };
 }
 
@@ -149,13 +150,11 @@ function renderHomePage(template, posts, lang, prefix) {
     ? "Wang Zizhe’s personal blog on startup insights and reflections on life."
     : "Wang Zizhe 的个人博客，记录创业思考与生活观察。";
   return renderTemplate(template, {
-    ...sharedValues(lang, prefix),
+    ...sharedValues(lang, prefix, english ? "../" : "./", english ? "./" : "en/"),
     HOME_SCRIPT_VERSION: homeScriptVersion,
     PAGE_TITLE: escapeHtml(title),
     DESCRIPTION: escapeHtml(description),
     SEO: homeSeo(lang, title, description),
-    ZH_HREF: english ? "../" : "./",
-    EN_HREF: english ? "./" : "en/",
     HERO_TITLE: english ? "Hi" : "嗨",
     HERO_TEXT: english
       ? "Thoughts and practice in technology, product, my startup journey, and life."
@@ -197,13 +196,11 @@ function homeSeo(lang, title, description) {
     ${generatedEnd}`;
 }
 
-function articleSeo(post, lang, pageDescription) {
+function articleSeo(post, lang, url, description) {
   const localized = post[lang];
   const otherLang = lang === "zh" ? "en" : "zh";
-  const url = `${siteUrl}/${localized.href}`;
   const alternateUrl = `${siteUrl}/${post[otherLang].href}`;
   const zhUrl = `${siteUrl}/${post.zh.href}`;
-  const description = localized.summary || pageDescription || localized.title;
   const language = lang === "zh" ? "zh-CN" : "en";
   return `    ${generatedStart}
     <link rel="canonical" href="${url}" />
@@ -232,29 +229,39 @@ function articleSeo(post, lang, pageDescription) {
     ${generatedEnd}`;
 }
 
+function renderPostShare(lang, url, title) {
+  const english = lang === "en";
+  const encodedUrl = encodeURIComponent(url);
+  return renderTemplate(postShareTemplate, {
+    SHARE_LABEL: english ? "Share this article" : "分享这篇文章",
+    SHARE_ACTION: english ? "Share on" : "分享到",
+    LINKEDIN_HREF: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`,
+    WHATSAPP_HREF: `https://wa.me/?text=${encodeURIComponent(`${title} ${url}`)}`,
+    X_HREF: escapeHtml(`https://x.com/intent/post?text=${encodeURIComponent(title)}&url=${encodedUrl}`)
+  });
+}
+
 function renderArticlePage(template, post, lang) {
   const english = lang === "en";
   const localized = post[lang];
   const description = localized.summary || localized.title;
+  const url = `${siteUrl}/${localized.href}`;
   const body = read(path.join("content", localized.href))
     .trimEnd()
     .split("\n")
     .map((line) => (line ? `        ${line}` : ""))
     .join("\n");
   const values = {
-    ...sharedValues(lang, "../"),
-    SHARE_SCRIPT_VERSION: shareScriptVersion,
+    ...sharedValues(lang, "../", `./${path.basename(post.zh.href)}`, `./${path.basename(post.en.href)}`),
     HOME_HREF: english ? "../en/" : "../",
     PAGE_TITLE: escapeHtml(`${post.date} ${localized.title} | Wang Zizhe`),
     DESCRIPTION: escapeHtml(description),
-    SEO: articleSeo(post, lang, description),
+    SEO: articleSeo(post, lang, url, description),
     BACK_LABEL: english ? "Back to Home" : "返回首页",
     DATE: post.date,
     POST_TITLE: escapeHtml(localized.title),
-    ZH_FILE: path.basename(post.zh.href),
-    EN_FILE: path.basename(post.en.href),
     ARTICLE_BODY: body,
-    SHARE_LABEL: english ? "Share this article" : "分享这篇文章"
+    SHARE_LINKS: renderPostShare(lang, url, localized.title.trim())
   };
 
   return renderTemplate(template, values);
@@ -350,7 +357,6 @@ function verifyLocalReferences(files) {
   return errors;
 }
 
-const posts = loadPosts();
 const errors = validatePosts(posts);
 if (errors.length) {
   console.error(errors.join("\n"));

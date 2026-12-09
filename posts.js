@@ -1,4 +1,4 @@
-window.BLOG_POSTS = [
+export const posts = [
   {
     date: "2026-12-06",
     zh: {
@@ -10,6 +10,19 @@ window.BLOG_POSTS = [
       title: "The Entrepreneurial Journey: Less Ego, More Value",
       summary: "Think independently, stay humble, and focus less on proving ourselves and more on creating value for others.",
       href: "posts/2026-12-06-less-ego-more-value-en.html"
+    }
+  },
+  {
+    date: "2026-11-29",
+    zh: {
+      title: "认知投降与过度工程化",
+      summary: "与 AI 协作，既要警惕认知投降，也要避免过度工程化。有时候，慢就是快。",
+      href: "posts/2026-11-29-cognitive-surrender-and-overengineering.html"
+    },
+    en: {
+      title: "Cognitive Surrender and Overengineering",
+      summary: "When working with AI, beware of cognitive surrender and overengineering. Sometimes, going slow is the fastest way forward.",
+      href: "posts/2026-11-29-cognitive-surrender-and-overengineering-en.html"
     }
   },
   {

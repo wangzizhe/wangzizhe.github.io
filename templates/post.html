@@ -23,13 +23,7 @@
           </svg>
           {{BACK_LABEL}}
         </a>
-        <div class="nav-right">
-          <div class="theme-switch" aria-label="Theme switcher"><button class="theme-btn" type="button"></button></div>
-          <div class="lang-switch" aria-label="Language switcher">
-            <a class="lang-btn{{ZH_ACTIVE}}" href="./{{ZH_FILE}}"{{ZH_CURRENT}}><span class="lang-label" lang="zh-CN">中</span></a>
-            <a class="lang-btn{{EN_ACTIVE}}" href="./{{EN_FILE}}"{{EN_CURRENT}}><span class="lang-label">EN</span></a>
-          </div>
-        </div>
+{{NAV_CONTROLS}}
       </nav>
       <header class="post-header">
         <time class="post-date" datetime="{{DATE}}">{{DATE}}</time>
@@ -37,13 +31,12 @@
       </header>
       <article class="post-article">
 {{ARTICLE_BODY}}
-        <section class="share-section" aria-label="{{SHARE_LABEL}}"></section>
+{{SHARE_LINKS}}
       </article>
     </main>
 
 {{FOOTER}}
 
-    <script src="../post-share.js?v={{SHARE_SCRIPT_VERSION}}"></script>
     <script src="../theme-toggle.js?v={{THEME_SCRIPT_VERSION}}"></script>
   </body>
 </html>

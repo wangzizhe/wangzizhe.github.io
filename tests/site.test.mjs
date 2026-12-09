@@ -6,22 +6,20 @@ import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { posts } from '../posts.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
-const context = { window: {} };
-vm.runInNewContext(read('posts.js'), context);
-const posts = context.window.BLOG_POSTS;
 
 function fixture(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'blog-test-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  for (const file of ['scripts', 'templates', 'content', 'assets', 'posts.js', 'styles.css', 'blog-index.js', 'theme-toggle.js', 'post-share.js']) {
+  for (const file of ['scripts', 'templates', 'content', 'assets', 'package.json', 'posts.js', 'styles.css', 'blog-index.js', 'theme-toggle.js']) {
     fs.cpSync(path.join(root, file), path.join(dir, file), { recursive: true });
   }
   return {
     dir,
-    writePosts(value) { fs.writeFileSync(path.join(dir, 'posts.js'), `window.BLOG_POSTS = ${JSON.stringify(value)};`); },
+    writePosts(value) { fs.writeFileSync(path.join(dir, 'posts.js'), `export const posts = ${JSON.stringify(value)};`); },
     run(...args) { return spawnSync(process.execPath, ['scripts/build.mjs', ...args], { cwd: dir, encoding: 'utf8' }); }
   };
 }
@@ -39,6 +37,12 @@ test('build works without generated HTML; navigation and output are deterministi
       assert.ok(html.includes(`class="post-back" href="${lang === 'en' ? '../en/' : '../'}"`));
       const other = lang === 'en' ? 'zh' : 'en';
       assert.ok(html.includes(`href="./${path.basename(post[other].href)}"`));
+      const { href, title } = post[lang];
+      const canonical = `https://wangzizhe.github.io/${href}`;
+      const url = encodeURIComponent(canonical);
+      assert.ok(html.includes(`href="https://www.linkedin.com/sharing/share-offsite/?url=${url}"`));
+      assert.ok(html.includes(`href="https://wa.me/?text=${encodeURIComponent(`${title.trim()} ${canonical}`)}"`));
+      assert.ok(html.includes(`href="https://x.com/intent/post?text=${encodeURIComponent(title.trim())}&amp;url=${url}"`));
     }
   }
   success(f.run('--check'));
