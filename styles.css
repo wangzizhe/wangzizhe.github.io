@@ -209,7 +209,7 @@ main,
 }
 
 .lang-label[lang="zh-CN"] {
-  font-size: 0.9rem;
+  font-size: 0.95rem;
 }
 
 @media (prefers-reduced-motion: no-preference) {
