@@ -1,5 +1,18 @@
 export const posts = [
   {
+    date: "2026-12-13",
+    zh: {
+      title: "今年生日",
+      summary: "计划之外的生日，意料之外的收获。",
+      href: "posts/2026-12-13-my-birthday-this-year.html"
+    },
+    en: {
+      title: "My Birthday This Year",
+      summary: "An unplanned celebration, some unexpected takeaways.",
+      href: "posts/2026-12-13-my-birthday-this-year-en.html"
+    }
+  },
+  {
     date: "2026-12-06",
     zh: {
       title: "创业就是一个不断降低 Ego 的过程",
