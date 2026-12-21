@@ -117,7 +117,7 @@ function renderTemplate(template, values) {
   });
 }
 
-function sharedValues(lang, prefix, zhHref, enHref) {
+function sharedValues(lang, prefix, languageHref) {
   const english = lang === "en";
   const values = {
     LANG: english ? "en" : "zh-CN",
@@ -131,12 +131,9 @@ function sharedValues(lang, prefix, zhHref, enHref) {
   return {
     ...values,
     NAV_CONTROLS: renderTemplate(navControlsTemplate, {
-      ZH_HREF: zhHref,
-      EN_HREF: enHref,
-      ZH_ACTIVE: english ? "" : " is-active",
-      EN_ACTIVE: english ? " is-active" : "",
-      ZH_CURRENT: english ? "" : ' aria-current="page"',
-      EN_CURRENT: english ? ' aria-current="page"' : ""
+      LANG_HREF: languageHref,
+      TARGET_LANG: english ? "zh-CN" : "en",
+      LANG_LABEL: english ? "中" : "EN"
     }),
     FOOTER: renderTemplate(footerTemplate, values),
     THEME_INIT: themeInit
@@ -150,11 +147,11 @@ function renderHomePage(template, posts, lang, prefix) {
     ? "Wang Zizhe’s personal blog on startup insights and reflections on life."
     : "Wang Zizhe 的个人博客，记录创业思考与生活观察。";
   return renderTemplate(template, {
-    ...sharedValues(lang, prefix, english ? "../" : "./", english ? "./" : "en/"),
+    ...sharedValues(lang, prefix, english ? "../" : "en/"),
     HOME_SCRIPT_VERSION: homeScriptVersion,
     PAGE_TITLE: escapeHtml(title),
     DESCRIPTION: escapeHtml(description),
-    SEO: homeSeo(lang, title, description),
+    SEO: renderSeo({ lang, title, description, zhUrl: `${siteUrl}/`, enUrl: `${siteUrl}/en/` }),
     HERO_TITLE: english ? "Hi" : "嗨",
     HERO_TEXT: english
       ? "Thoughts and practice in technology, product, my startup journey, and life."
@@ -167,64 +164,42 @@ function jsonLd(data) {
   return JSON.stringify(data).replaceAll("<", "\\u003c");
 }
 
-function homeSeo(lang, title, description) {
+function renderSeo({ lang, title, description, zhUrl, enUrl, date }) {
   const english = lang === "en";
-  const url = `${siteUrl}${english ? "/en/" : "/"}`;
+  const url = english ? enUrl : zhUrl;
   const locale = english ? "en_US" : "zh_CN";
-  const alternateLocale = english ? "zh_CN" : "en_US";
+  const article = Boolean(date);
+  const extraMeta = article
+    ? `<meta property="article:published_time" content="${date}" />`
+    : `<meta property="og:locale:alternate" content="${english ? "zh_CN" : "en_US"}" />`;
+  const schema = article
+    ? {
+        "@type": "BlogPosting",
+        headline: title,
+        description,
+        datePublished: date,
+        author: { "@type": "Person", name: "Wang Zizhe" }
+      }
+    : { "@type": "WebSite", name: title };
   return `    ${generatedStart}
     <link rel="canonical" href="${url}" />
-    <link rel="alternate" hreflang="zh-CN" href="${siteUrl}/" />
-    <link rel="alternate" hreflang="en" href="${siteUrl}/en/" />
-    <link rel="alternate" hreflang="x-default" href="${siteUrl}/" />
-    <meta property="og:type" content="website" />
+    <link rel="alternate" hreflang="zh-CN" href="${zhUrl}" />
+    <link rel="alternate" hreflang="en" href="${enUrl}" />
+    <link rel="alternate" hreflang="x-default" href="${zhUrl}" />
+    <meta property="og:type" content="${article ? "article" : "website"}" />
     <meta property="og:title" content="${escapeHtml(title)}" />
     <meta property="og:description" content="${escapeHtml(description)}" />
     <meta property="og:url" content="${url}" />
     <meta property="og:locale" content="${locale}" />
-    <meta property="og:locale:alternate" content="${alternateLocale}" />
+    ${extraMeta}
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="${escapeHtml(title)}" />
     <meta name="twitter:description" content="${escapeHtml(description)}" />
     <script type="application/ld+json">${jsonLd({
       "@context": "https://schema.org",
-      "@type": "WebSite",
-      name: title,
+      ...schema,
       url,
       inLanguage: english ? "en" : "zh-CN"
-    })}</script>
-    ${generatedEnd}`;
-}
-
-function articleSeo(post, lang, url, description) {
-  const localized = post[lang];
-  const otherLang = lang === "zh" ? "en" : "zh";
-  const alternateUrl = `${siteUrl}/${post[otherLang].href}`;
-  const zhUrl = `${siteUrl}/${post.zh.href}`;
-  const language = lang === "zh" ? "zh-CN" : "en";
-  return `    ${generatedStart}
-    <link rel="canonical" href="${url}" />
-    <link rel="alternate" hreflang="${language}" href="${url}" />
-    <link rel="alternate" hreflang="${lang === "zh" ? "en" : "zh-CN"}" href="${alternateUrl}" />
-    <link rel="alternate" hreflang="x-default" href="${zhUrl}" />
-    <meta property="og:type" content="article" />
-    <meta property="og:title" content="${escapeHtml(localized.title)}" />
-    <meta property="og:description" content="${escapeHtml(description)}" />
-    <meta property="og:url" content="${url}" />
-    <meta property="og:locale" content="${lang === "zh" ? "zh_CN" : "en_US"}" />
-    <meta property="article:published_time" content="${post.date}" />
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="${escapeHtml(localized.title)}" />
-    <meta name="twitter:description" content="${escapeHtml(description)}" />
-    <script type="application/ld+json">${jsonLd({
-      "@context": "https://schema.org",
-      "@type": "BlogPosting",
-      headline: localized.title,
-      description,
-      datePublished: post.date,
-      inLanguage: language,
-      url,
-      author: { "@type": "Person", name: "Wang Zizhe" }
     })}</script>
     ${generatedEnd}`;
 }
@@ -252,11 +227,15 @@ function renderArticlePage(template, post, lang) {
     .map((line) => (line ? `        ${line}` : ""))
     .join("\n");
   const values = {
-    ...sharedValues(lang, "../", `./${path.basename(post.zh.href)}`, `./${path.basename(post.en.href)}`),
+    ...sharedValues(lang, "../", `./${path.basename(english ? post.zh.href : post.en.href)}`),
     HOME_HREF: english ? "../en/" : "../",
     PAGE_TITLE: escapeHtml(`${post.date} ${localized.title} | Wang Zizhe`),
     DESCRIPTION: escapeHtml(description),
-    SEO: articleSeo(post, lang, url, description),
+    SEO: renderSeo({
+      lang, title: localized.title, description, date: post.date,
+      zhUrl: `${siteUrl}/${post.zh.href}`,
+      enUrl: `${siteUrl}/${post.en.href}`
+    }),
     BACK_LABEL: english ? "Back to Home" : "返回首页",
     DATE: post.date,
     POST_TITLE: escapeHtml(localized.title),

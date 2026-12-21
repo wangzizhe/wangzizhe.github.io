@@ -1,6 +1,5 @@
 (function () {
-  const storageKey = "theme";
-  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const { storageKey, media, resolve } = blogTheme;
   let unsavedTheme = null;
   const icons = {
     light:
@@ -28,20 +27,6 @@
     } catch (e) {
       unsavedTheme = theme;
     }
-  }
-
-  function getSavedTheme() {
-    if (unsavedTheme) return unsavedTheme;
-    try {
-      const saved = localStorage.getItem(storageKey);
-      return saved === "light" || saved === "dark" ? saved : null;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  function getSystemTheme() {
-    return media.matches ? "dark" : "light";
   }
 
   function applyTheme(theme, animate = false) {
@@ -74,17 +59,13 @@
   }
 
   function syncTheme() {
-    applyTheme(getSavedTheme() || getSystemTheme());
+    applyTheme(unsavedTheme || resolve());
   }
 
   if (media.addEventListener) {
-    media.addEventListener("change", () => {
-      if (!getSavedTheme()) syncTheme();
-    });
+    media.addEventListener("change", syncTheme);
   } else if (media.addListener) {
-    media.addListener(() => {
-      if (!getSavedTheme()) syncTheme();
-    });
+    media.addListener(syncTheme);
   }
 
   window.addEventListener("pageshow", (event) => {

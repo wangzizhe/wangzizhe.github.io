@@ -36,7 +36,13 @@ test('build works without generated HTML; navigation and output are deterministi
       const html = fs.readFileSync(path.join(f.dir, post[lang].href), 'utf8');
       assert.ok(html.includes(`class="post-back" href="${lang === 'en' ? '../en/' : '../'}"`));
       const other = lang === 'en' ? 'zh' : 'en';
-      assert.ok(html.includes(`href="./${path.basename(post[other].href)}"`));
+      assert.equal(html.match(/class="lang-btn\b/g)?.length, 1);
+      assert.ok(html.includes(`class="lang-btn" href="./${path.basename(post[other].href)}"`));
+      assert.ok(html.includes(`property="article:published_time" content="${post.date}"`));
+      if (post[lang].previousHref) {
+        const redirect = fs.readFileSync(path.join(f.dir, post[lang].previousHref), 'utf8');
+        assert.ok(redirect.includes(`content="0; url=./${path.basename(post[lang].href)}"`));
+      }
       const { href, title } = post[lang];
       const canonical = `https://wangzizhe.github.io/${href}`;
       const url = encodeURIComponent(canonical);
@@ -124,11 +130,34 @@ test('template values preserve dollar sequences and literal placeholder-like art
   assert.ok(html.includes('<p>{{EXAMPLE}}</p>'));
 });
 
+const themeInit = read('templates/theme-init.html').match(/<script>([\s\S]*?)<\/script>/)[1];
+
+test('theme is applied synchronously before CSS on home and article pages', () => {
+  for (const page of ['home', 'post']) {
+    assert.match(read(`templates/${page}.html`), /{{THEME_INIT}}\s*<link rel="stylesheet"/);
+  }
+  for (const [saved, dark, expected] of [
+    ['light', true, 'light'], ['dark', false, 'dark'],
+    [null, true, 'dark'], ['invalid', false, 'light'], [undefined, true, 'dark']
+  ]) {
+    const root = { setAttribute(key, value) { this[key] = value; } };
+    vm.runInNewContext(themeInit, {
+      document: { documentElement: root },
+      window: { matchMedia: () => ({ matches: dark }) },
+      localStorage: { getItem() {
+        if (saved === undefined) throw new Error('Storage disabled');
+        return saved;
+      } }
+    });
+    assert.equal(root['data-theme'], expected);
+  }
+});
+
 test('theme follows saved changes in other tabs and on cached page restoration', () => {
   let savedTheme = 'light';
   let displayedTheme;
   const events = {};
-  vm.runInNewContext(read('theme-toggle.js'), {
+  const context = vm.createContext({
     document: {
       documentElement: { lang: 'en', setAttribute: (_, theme) => { displayedTheme = theme; } },
       querySelectorAll: () => []
@@ -140,6 +169,8 @@ test('theme follows saved changes in other tabs and on cached page restoration',
     }
   });
 
+  vm.runInContext(themeInit, context);
+  vm.runInContext(read('theme-toggle.js'), context);
   assert.equal(displayedTheme, 'light');
   savedTheme = 'dark';
   events.storage({ key: 'theme' });

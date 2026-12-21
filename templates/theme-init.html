@@ -1,17 +1,24 @@
     <script>
-      (function() {
-        var saved = null;
-        try { saved = localStorage.getItem('theme'); } catch (e) {}
-        var dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        var theme = saved === 'dark' || saved === 'light' ? saved : (dark ? 'dark' : 'light');
-        document.documentElement.setAttribute('data-theme', theme);
+      // Resolve before CSS loads. The footer script reuses this preference on changes.
+      const blogTheme = (() => {
+        const storageKey = "theme";
+        const media = window.matchMedia("(prefers-color-scheme: dark)");
+        function resolve() {
+          try {
+            const saved = localStorage.getItem(storageKey);
+            if (saved === "dark" || saved === "light") return saved;
+          } catch {}
+          return media.matches ? "dark" : "light";
+        }
+        document.documentElement.setAttribute("data-theme", resolve());
+        return { storageKey, media, resolve };
       })();
     </script>
     <script>
       (function() {
         function prepareLanguageTransition(event, otherUrl) {
           if (!event.viewTransition) return;
-          var link = document.querySelector('.lang-btn:not(.is-active)');
+          var link = document.querySelector('.lang-btn');
           var label = link && link.querySelector('.lang-label');
           if (!label || link.href !== otherUrl || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             event.viewTransition.skipTransition();
