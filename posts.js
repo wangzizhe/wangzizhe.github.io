@@ -1,5 +1,17 @@
 const entries = [
   {
+    date: "2026-12-20",
+    slug: "smartisan-tnt-and-skydive",
+    zh: {
+      title: "老罗的 TNT，今天的 SkyDive",
+      summary: "看完 SkyDive，突然有些怀念当年的锤子科技。"
+    },
+    en: {
+      title: "Smartisan’s TNT, Today’s SkyDive",
+      summary: "Watching SkyDive made me miss the old days of Smartisan."
+    }
+  },
+  {
     date: "2026-12-13",
     slug: "my-birthday-this-year",
     zh: {
