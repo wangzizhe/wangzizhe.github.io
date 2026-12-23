@@ -1,5 +1,17 @@
 const entries = [
   {
+    date: "2026-12-27",
+    slug: "looking-back-on-2026",
+    zh: {
+      title: "回望2026",
+      summary: "认知在不断改变，内心却越来越坚定。"
+    },
+    en: {
+      title: "Looking Back on 2026",
+      summary: "Changing perspectives, growing conviction."
+    }
+  },
+  {
     date: "2026-12-20",
     slug: "smartisan-tnt-and-skydive",
     zh: {
