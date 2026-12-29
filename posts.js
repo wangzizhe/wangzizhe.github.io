@@ -3,12 +3,12 @@ const entries = [
     date: "2026-12-27",
     slug: "looking-back-on-2026",
     zh: {
-      title: "回望2026",
-      summary: "认知在不断改变，内心却越来越坚定。"
+      title: "2026：在不确定性中寻找方向",
+      summary: "不断获得反馈，不断修正方向，不断重新认识自己。"
     },
     en: {
-      title: "Looking Back on 2026",
-      summary: "Changing perspectives, growing conviction."
+      title: "2026: Finding My Way Through Uncertainty",
+      summary: "Learning, adapting, and growing along the way."
     }
   },
   {
